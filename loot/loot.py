@@ -49,6 +49,27 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _replace_with_retry(src, dst, attempts: int = 12) -> None:
+    """os.replace with bounded backoff.
+
+    On Windows the rename fails with PermissionError (WinError 5) if any other
+    process has the destination open -- which happens routinely when several
+    mark* tools write the same loot file concurrently. Without a retry that
+    write is simply lost.
+    """
+    import time as _time
+    delay = 0.01
+    for i in range(attempts):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if i == attempts - 1:
+                raise
+            _time.sleep(delay)
+            delay = min(delay * 1.6, 0.4)
+
+
 def safe_name(target: str) -> str:
     """Turn a target into a filename that is legal on Windows and can't escape
     LOOT_DIR. Targets are often URLs ('http://10.10.10.5/app'), and ':' is
@@ -206,9 +227,47 @@ class Loot:
             })
         self._notify(f"share {host}/{name}  [{access}]")
 
+    def _merge_from_disk(self) -> None:
+        """Fold any entries written by another process into our copy.
+
+        Several mark* tools are meant to write the same loot file at once, but
+        each holds its own in-memory snapshot, so a plain write is
+        last-writer-wins and silently discards the other tools' findings.
+        Re-read and union just before writing.
+        """
+        if not self.path.exists():
+            return
+        try:
+            disk = json.loads(self.path.read_text(encoding="utf-8"))
+        except Exception:
+            return          # unreadable: _load already handled//backed it up
+        if not isinstance(disk, dict):
+            return
+        for tool, section in disk.items():
+            if not isinstance(section, dict):
+                continue
+            ours = self._tool(tool)
+            for key, entries in section.items():
+                if not isinstance(entries, list):
+                    continue
+                mine = ours.setdefault(key, [])
+                # Compare on everything but the timestamp so the same finding
+                # recorded twice doesn't accumulate.
+                seen = {json.dumps({k: v for k, v in e.items() if k != "time"},
+                                   sort_keys=True) for e in mine if isinstance(e, dict)}
+                for e in entries:
+                    if not isinstance(e, dict):
+                        continue
+                    sig = json.dumps({k: v for k, v in e.items() if k != "time"},
+                                     sort_keys=True)
+                    if sig not in seen:
+                        seen.add(sig)
+                        mine.append(e)
+
     def save(self):
-        """Atomically persist the store."""
+        """Atomically persist the store, merging concurrent writers' entries."""
         with self._lock, _GLOBAL_LOCK:
+            self._merge_from_disk()
             self._data["schema"]  = SCHEMA
             self._data["updated"] = _now()
             payload = json.dumps(self._data, indent=2, ensure_ascii=False)
@@ -222,7 +281,7 @@ class Loot:
                         fh.write(payload)
                         fh.flush()
                         os.fsync(fh.fileno())
-                    os.replace(tmp, self.path)
+                    _replace_with_retry(tmp, self.path)
                     try:
                         os.chmod(self.path, 0o600)   # may hold cleartext creds
                     except OSError:
