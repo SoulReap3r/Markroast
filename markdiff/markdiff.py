@@ -35,6 +35,14 @@ Examples:
 import argparse, concurrent.futures as cf, re, statistics, sys, threading, time
 from urllib.parse import quote, urljoin, urlparse
 
+# Target responses are arbitrary bytes; echoing them through a legacy Windows
+# codepage raises UnicodeEncodeError the moment output is piped or redirected.
+for _stream in ("stdout", "stderr"):
+    try:
+        getattr(sys, _stream).reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 try:
     import requests
     from requests.packages.urllib3.exceptions import InsecureRequestWarning
