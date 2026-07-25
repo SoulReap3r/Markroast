@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Windows reserved-name artifacts created by `> NUL` under Git Bash/MSYS.
+# These are real files here, not the null device. Delete with `rm ./NUL`.
+NUL
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Engagement output — never commit loot, creds, or target data
+loot_out/
+*.tsv
+*.creds
+scan-*.json
+scan-*.log
+*.ccache
+
+# LFI/ is a separate git repository with its own remote
+# (github.com/SoulReap3r/LFIRecon). Managed independently, not a submodule.
+LFI/
+
+# These are each separate git repositories with their own GitHub remotes:
+#   Marksploit  -> github.com/SoulReap3r/Marksploit
+#   Web_Reccon  -> github.com/SoulReap3r/WebRecon
+#   WinMark     -> github.com/SoulReap3r/winmark
+# Managed independently. Commit inside each, not here.
+Marksploit/
+Web_Reccon/
+WinMark/
