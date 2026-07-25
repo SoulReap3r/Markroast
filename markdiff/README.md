@@ -21,6 +21,15 @@ markdiff auto-baselines with a junk value, then for every payload flags a change
 **status · body length · a new Set-Cookie · a redirect · reflection** — or, in
 `--ssrf` mode, classifies the **response time** into open / closed / filtered.
 
+## Install (run anywhere on Kali)
+```bash
+git clone git@github.com:SoulReap3r/Client-Side-Trust.git
+cd Client-Side-Trust
+chmod +x install.sh && ./install.sh          # -> /usr/local/bin/markdiff
+markdiff --wizard -u http://TARGET/login     # now works from any directory
+```
+(One dependency: `requests` — the installer adds it if missing.)
+
 ## Start here — the wizard (exam-friendly)
 One command. It fetches the form, **flags the fields the server might trust** (hidden
 `ldapuri`, `redirect`, `role`, `id`…), shows you the exact request, runs the checks,
