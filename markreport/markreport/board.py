@@ -4,7 +4,7 @@ from __future__ import annotations
 from .constants import PASS_MARK, STATUSES, STATUS_RANK
 from .display import (
     CYN, DIM, GRN, MAG, RED, WHT, YEL,
-    alarm, colors_enabled, info, pad, section, vis,
+    alarm, colors_enabled, info, pad, section, trunc, vis,
 )
 from .models import Engagement, has_screenshot, machine_score, proof_of, scoreboard
 
@@ -59,7 +59,7 @@ def print_scoreboard(eng: Engagement, show_gaps: bool = True) -> int:
         pts = (GRN(f"{sc['banked']}/{sc['points']}") if sc["banked"] == sc["points"]
                else (YEL(f"{sc['banked']}/{sc['points']}") if sc["banked"]
                      else DIM(f"0/{sc['points']}")))
-        print(f"  {pad(colf(m.get('name', '')), 16)}"
+        print(f"  {pad(colf(trunc(m.get('name', ''), 15)), 16)}"
               f"{pad(m.get('ip', ''), 17)}"
               f"{pad(m.get('type', ''), 12)}"
               f"{pad(progress_bar(m), 20)}"

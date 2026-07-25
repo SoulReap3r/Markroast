@@ -1,0 +1,27 @@
+# markreport requirements
+#
+# CORE: none. Everything essential is Python 3.9+ stdlib — register machines,
+# record proofs and steps, import loot, render Markdown. This is deliberate:
+# the exam VM should not need a working pip.
+#
+# ── OPTIONAL: screenshot capture ────────────────────────────────────────────
+# markreport tries mss -> PIL.ImageGrab -> a system tool, in that order.
+# Install ONE of these to enable `markreport shot` without --import.
+#
+# mss>=6.0          # preferred: pure-python, fast, multi-monitor
+# pillow>=8.0       # fallback: PIL.ImageGrab
+#
+# On Linux without either, any of these on PATH also works:
+#   gnome-screenshot | scrot | spectacle | imagemagick (import) | grim
+#   sudo apt install -y gnome-screenshot
+#
+# ── OPTIONAL: PDF output ────────────────────────────────────────────────────
+# Not pip-installable. `markreport render --pdf` shells out to pandoc plus a
+# LaTeX engine. If absent, markreport prints the exact command to run instead
+# of failing.
+#   Windows: winget install --id JohnMacFarlane.Pandoc
+#            winget install MiKTeX.MiKTeX
+#   Kali:    sudo apt install -y pandoc texlive-latex-recommended \
+#                                texlive-fonts-recommended texlive-latex-extra
+#
+# Verify what you have:  python -m markreport doctor

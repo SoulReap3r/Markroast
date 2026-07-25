@@ -300,7 +300,9 @@ def machine_score(machine: dict) -> dict:
     for kind, p in (("local.txt", local), ("proof.txt", root)):
         if p and not has_screenshot(machine, kind):
             gaps.append(f"{kind} recorded ({p.get('value', '')[:8]}…) but NO SCREENSHOT")
-        if not p and STATUS_RANK.get(machine.get("status", ""), 0) >= STATUS_RANK[kind]:
+        if p or kind == "local.txt" and machine.get("type") == "ad":
+            continue   # AD member servers frequently have no local.txt at all
+        if STATUS_RANK.get(machine.get("status", ""), 0) >= STATUS_RANK[kind]:
             gaps.append(f"status is '{machine.get('status')}' but {kind} value is MISSING")
     if not machine.get("steps"):
         gaps.append("no reproduction steps recorded — report will not be reproducible")

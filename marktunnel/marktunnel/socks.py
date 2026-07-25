@@ -30,6 +30,13 @@ class SocksError(Exception):
     """The proxy itself misbehaved (as opposed to the target being closed)."""
 
 
+class ProxyUnreachable(SocksError):
+    """We could not even reach the proxy — the tunnel is down, not the target.
+
+    Kept distinct so a dead tunnel is never reported as a filtered target.
+    """
+
+
 def _recv_exact(sock: socket.socket, n: int) -> bytes:
     buf = b""
     while len(buf) < n:
@@ -54,7 +61,12 @@ def socks5_connect(
     Raises ConnectionRefusedError/OSError for target-side failures and
     SocksError for proxy-side failures, so callers can tell them apart.
     """
-    sock = socket.create_connection((proxy_host, proxy_port), timeout=timeout)
+    try:
+        sock = socket.create_connection((proxy_host, proxy_port), timeout=timeout)
+    except OSError as exc:
+        raise ProxyUnreachable(
+            f"cannot reach proxy {proxy_host}:{proxy_port} — {exc}"
+        ) from exc
     try:
         sock.settimeout(timeout)
 
@@ -136,6 +148,9 @@ def probe(
     try:
         sock = socks5_connect(proxy_host, proxy_port, dest_host, dest_port,
                               timeout, username, password)
+    except ProxyUnreachable as exc:
+        # The tunnel is down. Never report this as a target-side verdict.
+        return ProbeResult(dest_host, dest_port, "proxy-error", str(exc))
     except ConnectionRefusedError as exc:
         return ProbeResult(dest_host, dest_port, "refused", str(exc) or "refused")
     except PermissionError as exc:
@@ -145,9 +160,8 @@ def probe(
     except SocksError as exc:
         return ProbeResult(dest_host, dest_port, "proxy-error", str(exc))
     except OSError as exc:
-        # Failure reaching the proxy itself, not the destination.
         return ProbeResult(dest_host, dest_port, "proxy-error",
-                           f"cannot reach proxy {proxy_host}:{proxy_port} — {exc}")
+                           f"socket error talking to the proxy: {exc}")
 
     banner = ""
     try:

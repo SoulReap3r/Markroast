@@ -1,0 +1,11 @@
+# marktunnel has NO third-party dependencies.
+#
+# Everything is Python 3.9+ standard library:
+#   argparse, concurrent.futures, dataclasses, difflib, ipaddress,
+#   os, pathlib, re, shutil, socket, struct, subprocess, sys, time
+#
+# In particular the SOCKS5 client is implemented directly against RFC 1928 in
+# marktunnel/socks.py, so PySocks is deliberately NOT required — one less thing
+# to pip-install on an exam box with no internet.
+#
+# This file exists only so `pip install -r requirements.txt` is a no-op success.

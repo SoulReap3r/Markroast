@@ -40,8 +40,22 @@ def vis(s: str) -> int:
     return len(strip_ansi(s))
 
 
-def pad(s: str, width: int, align: str = "left") -> str:
-    """ANSI-aware padding."""
+def trunc(s: str, width: int, ellipsis: str = "…") -> str:
+    """Truncate to `width` visible columns, preserving nothing but plain text.
+
+    Colour is re-applied by the caller; we only ever truncate uncoloured text,
+    so an escape sequence can never be cut in half.
+    """
+    if vis(s) <= width:
+        return s
+    plain = strip_ansi(s)
+    return plain[: max(0, width - len(ellipsis))] + ellipsis
+
+
+def pad(s: str, width: int, align: str = "left", clip: bool = True) -> str:
+    """ANSI-aware padding, with optional truncation to keep columns aligned."""
+    if clip and vis(s) > width:
+        s = trunc(s, width)
     gap = max(0, width - vis(s))
     if align == "right":
         return " " * gap + s

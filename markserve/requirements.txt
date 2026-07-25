@@ -1,0 +1,7 @@
+# markserve — Python 3.9+, standard library only.
+# There are no third-party dependencies, by design: this tool has to run on a
+# freshly-imaged exam VM with no internet access and no pip.
+#
+# Optional, only for the `smb` subcommand's suggested command (markserve merely
+# detects it and prints the invocation — it never imports it at runtime):
+#   impacket

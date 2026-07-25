@@ -93,7 +93,8 @@ class Handler(SimpleHTTPRequestHandler):
         real = os.path.realpath(resolved)
         if real == root or real.startswith(root + os.sep):
             return resolved
-        return os.path.join(root, "\0")     # guaranteed-missing → 404
+        # Point at a name that cannot exist so the stock handler answers 404.
+        return os.path.join(root, "__markserve_denied__")
 
     # ── auth ─────────────────────────────────────────────────────────────────
     def _authed(self) -> bool:
@@ -194,9 +195,10 @@ class Handler(SimpleHTTPRequestHandler):
                     dest_name = safe_name(fname) or dest_name
 
         outdir = cfg.upload_dir or os.path.join(cfg.root, "uploads")
+        dest = os.path.join(outdir, dest_name)
         try:
             os.makedirs(outdir, exist_ok=True)
-            dest = unique_path(os.path.join(outdir, dest_name))
+            dest = unique_path(dest)
             with open(dest, "wb") as fh:
                 fh.write(body)
         except OSError as exc:

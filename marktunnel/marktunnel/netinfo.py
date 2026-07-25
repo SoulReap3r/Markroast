@@ -157,7 +157,9 @@ def list_ifaces() -> tuple[list[Iface], str]:
     # Last resort: whatever address the OS would route from.
     ip = _route_source_ip()
     if ip:
-        return [Iface("auto", ip, _cidr(ip, 24), 10)], ""
+        # Usable, but ranked no higher than a plain physical NIC: it is a guess
+        # from the default route, not a VPN interface.
+        return [Iface("route", ip, _cidr(ip, 24), 20)], ""
 
     return [], "; ".join(notes) or "no interface source available (ip/ifconfig missing)"
 

@@ -129,23 +129,59 @@ class FileLock:
 
 
 # ── atomic write ─────────────────────────────────────────────────────────────
+def _replace_with_retry(tmp: Path, path: Path, attempts: int = 30,
+                        delay: float = 0.05) -> None:
+    """os.replace, retried.
+
+    On Windows the rename fails with ``WinError 5 / 32`` if *any* process has
+    the destination open — a concurrent reader, an editor, or antivirus. That
+    window is milliseconds, so a bounded retry closes it. The write itself
+    stays atomic: the temp file is complete before the first attempt.
+    """
+    last = None
+    for i in range(attempts):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError as e:   # WinError 5 (denied) / 32 (in use)
+            last = e
+            time.sleep(delay * (1 + i * 0.2))
+        except OSError as e:
+            last = e
+            break
+    raise OSError(
+        f"could not commit {path} after {attempts} attempts ({last}). "
+        f"Your data is intact in {tmp} — rename it over {path.name} to recover."
+    ) from last
+
+
 def atomic_write_json(path: Path, data: dict) -> None:
     """Serialise fully, then swap into place. Never leaves a partial file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(data, indent=2, ensure_ascii=False, sort_keys=False)
     tmp = Path(f"{path}.tmp.{os.getpid()}")
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(payload)
+        fh.flush()
+        os.fsync(fh.fileno())
+    # If the swap ultimately fails we deliberately leave tmp on disk: it holds a
+    # complete copy of the user's data, and the raised message points at it.
+    _replace_with_retry(tmp, path)
+    if tmp.exists():   # os.replace consumed it; belt-and-braces on odd filesystems
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+
+
+def _stderr_red(text: str) -> str:
+    """Colour only when stderr is a real terminal — keeps tee'd logs clean."""
     try:
-        with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(payload)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp, path)   # atomic on POSIX and on Windows (ReplaceFile)
-    finally:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
+        if sys.stderr.isatty() and not os.environ.get("NO_COLOR"):
+            return f"\033[1;31m{text}\033[0m"
+    except Exception:                                       # noqa: BLE001
+        pass
+    return text
 
 
 def quarantine(path: Path) -> Path:
@@ -177,12 +213,13 @@ def load_json(path: Path, default_factory):
         return data, None
     except Exception as e:                                  # noqa: BLE001
         backup = quarantine(path)
+        hdr = _stderr_red("[!!] CORRUPT STORE")
         print(
-            f"\n  \033[1;31m[!!] CORRUPT STORE\033[0m {path}\n"
+            f"\n  {hdr} {path}\n"
             f"       reason : {e}\n"
             f"       backup : {backup}\n"
             f"       A fresh store is being created. Your previous data is in the\n"
-            f"       backup above — do NOT delete it. Recover with:\n"
+            f"       backup above - do NOT delete it. Recover with:\n"
             f"         python -m json.tool \"{backup}\"\n",
             file=sys.stderr,
         )
@@ -206,7 +243,7 @@ class Store:
             self.data["schema_version"] = SCHEMA_VERSION
         elif ver > SCHEMA_VERSION:
             print(
-                f"  \033[1;33m[!]\033[0m store schema v{ver} is newer than this "
+                f"  {_stderr_red('[!]')} store schema v{ver} is newer than this "
                 f"markreport (v{SCHEMA_VERSION}); fields may be dropped on write.",
                 file=sys.stderr,
             )
@@ -241,8 +278,8 @@ class _Transaction:
         self._locked = self._lock.acquire()
         if not self._locked:
             print(
-                f"  \033[1;33m[!]\033[0m could not acquire lock on {self.store.path} "
-                f"— proceeding without it (concurrent writes may be lost)",
+                f"  {_stderr_red('[!]')} could not acquire lock on {self.store.path} "
+                f"- proceeding without it (concurrent writes may be lost)",
                 file=sys.stderr,
             )
         self.store.reload()
