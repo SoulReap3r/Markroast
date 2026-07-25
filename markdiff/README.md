@@ -21,6 +21,16 @@ markdiff auto-baselines with a junk value, then for every payload flags a change
 **status · body length · a new Set-Cookie · a redirect · reflection** — or, in
 `--ssrf` mode, classifies the **response time** into open / closed / filtered.
 
+## Start here — the wizard (exam-friendly)
+One command. It fetches the form, **flags the fields the server might trust** (hidden
+`ldapuri`, `redirect`, `role`, `id`…), shows you the exact request, runs the checks,
+and **explains every result in plain English** (a NEW-COOKIE = you're in):
+```bash
+markdiff.py --wizard -u http://TARGET/login
+```
+Just answer a couple of prompts (which field to tamper, a valid username). Everything
+below is the manual/scriptable version once you know what you want.
+
 ## Usage
 
 ```bash
