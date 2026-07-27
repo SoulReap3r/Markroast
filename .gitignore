@@ -30,8 +30,8 @@ LFI/
 # These are each separate git repositories with their own GitHub remotes:
 #   Marksploit  -> github.com/SoulReap3r/Marksploit
 #   Web_Reccon  -> github.com/SoulReap3r/WebRecon
-#   WinMark     -> github.com/SoulReap3r/winmark
+#   markpeas-win -> github.com/SoulReap3r/winmark (remote still named winmark)
 # Managed independently. Commit inside each, not here.
 Marksploit/
 Web_Reccon/
-WinMark/
+markpeas-win/

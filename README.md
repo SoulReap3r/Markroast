@@ -17,7 +17,7 @@ keeps you in control of what actually gets fired at a target.
 | **Marksploit** | AD/creds | Sprays credentials across 10 protocols via NetExec, then prints the impacket/BloodHound follow-ups. |
 | **marktunnel** | pivot | Paired attacker/target commands for chisel, ligolo, ssh, plink, sshuttle. Writes proxychains config and **verifies the tunnel actually forwards traffic**. |
 | **markpeas** | privesc | Linux privesc enumeration with confidence tiers and GTFOBins payloads. |
-| **WinMark** | privesc | Windows privesc in native PowerShell 5.1, zero dependencies, fileless delivery. |
+| **markpeas-win** | privesc | Windows privesc in native PowerShell 5.1, zero dependencies, fileless delivery. |
 | **markreport** | report | Evidence capture, flag tracking, screenshot management, submission-ready report. |
 | **loot** | shared | Concurrency-safe findings store every tool writes into (`~/loot/<target>.json`). |
 
@@ -46,7 +46,7 @@ marktunnel verify --proxy-host 127.0.0.1 --sweep 172.16.5.0/24
 
 # 6. Privilege escalation  (--auto matters: a reverse shell has no TTY)
 python3 markpeas.py --auto --json /tmp/mp.json
-powershell -ep bypass -f winmark.ps1 -Lhost 10.10.14.7
+powershell -ep bypass -f markpeas-win.ps1 -Lhost 10.10.14.7
 
 # 7. Evidence, continuously — not at hour 23
 markreport proof -m MS01 -k proof.txt -v <hash>
@@ -67,7 +67,7 @@ markreport render --pdf
 
 ## Repository layout
 
-`LFI/`, `Marksploit/`, `Web_Reccon/` and `WinMark/` are each their own git
+`LFI/`, `Marksploit/`, `Web_Reccon/` and `markpeas-win/` are each their own git
 repository with a GitHub remote — commit inside them, not here. Everything else
 lives in this repo.
 

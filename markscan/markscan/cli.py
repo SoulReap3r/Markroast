@@ -348,7 +348,7 @@ def cmd_tools(args) -> int:
                 ("lfirecon", "file-inclusion recon"),
                 ("marksploit", "SMB enumeration"),
                 ("markpeas", "Linux privesc"),
-                ("winmark", "Windows privesc"),
+                ("markpeas-win", "Windows privesc"),
                 ("markserve", "file transfer hub"),
                 ("markreport", "report assembly")]
     rows = [[d.GRN("[+]") if shutil.which(n) else d.DIM("[-]"),

@@ -3,7 +3,7 @@
 Each entry: (rank, tool, label, why, [command templates])
   rank 1 = do this first, it wins boxes
 Sibling tools in the user's own toolkit are referenced by name so markscan is
-the spine that hands off: webrecon, lfirecon, marksploit, markpeas, winmark,
+the spine that hands off: webrecon, lfirecon, marksploit, markpeas, markpeas-win,
 markserve, loot.
 
 Nothing here exploits. sqlmap is deliberately absent (banned).
@@ -381,9 +381,9 @@ PLAYBOOK: dict[int, list[tuple]] = {
          ["evil-winrm -i {IP} -u USER -p PASS",
           "evil-winrm -i {IP} -u USER -H NTLMHASH",
           "crackmapexec winrm {IP} -u USER -p PASS"]),
-        (2, "winmark", "hand off to your Windows privesc tool",
+        (2, "markpeas-win", "hand off to your Windows privesc tool",
          "Once you have the shell, enumerate for SYSTEM.",
-         ["# on target:  winmark   (or serve winPEAS via markserve)"]),
+         ["# on target:  markpeas-win.ps1   (or serve winPEAS via markserve)"]),
     ],
 
     5986: [
