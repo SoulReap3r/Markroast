@@ -13,7 +13,7 @@ keeps you in control of what actually gets fired at a target.
 | **markserve** | support | HTTP/TFTP transfer hub + upload endpoint for pulling loot back, with OS-tabbed one-liners and a transfer log. |
 | **WebRecon** | web | Crawl, fingerprint, score which web attack is likely here. |
 | **LFIRecon** | web | Deep LFI/RFI: traversal, wrappers, log poisoning, upload chains, `/proc` tricks, RCE confirmation. |
-| **markdiff** | web | Burp-Intruder-in-CLI: field tamper + response diff for auth bypass / IDOR / logic bugs, plus an SSRF timing oracle. |
+| **marktamper** | web | Burp-Intruder-in-CLI: field tamper + response diff for auth bypass / IDOR / logic bugs, plus an SSRF timing oracle. |
 | **Marksploit** | AD/creds | Sprays credentials across 10 protocols via NetExec, then prints the impacket/BloodHound follow-ups. |
 | **marktunnel** | pivot | Paired attacker/target commands for chisel, ligolo, ssh, plink, sshuttle. Writes proxychains config and **verifies the tunnel actually forwards traffic**. |
 | **markpeas** | privesc | Linux privesc enumeration with confidence tiers and GTFOBins payloads. |
@@ -35,7 +35,7 @@ markserve cheatsheet          # copy the right one-liner per target OS
 # 3. Web surface
 webrecon -t http://192.168.1.10
 lfirecon -t 'http://192.168.1.10/index.php?file=FUZZ' --auto
-markdiff -u http://192.168.1.10/login -X POST --data 'user=admin&pass=FUZZ'
+marktamper -u http://192.168.1.10/login -X POST --data 'user=admin&pass=FUZZ'
 
 # 4. Credentials and AD
 marksploit -t 192.168.1.0/24 -u users.txt -p passwords.txt
@@ -71,12 +71,12 @@ markreport render --pdf
 repository with a GitHub remote — commit inside them, not here. Everything else
 lives in this repo.
 
-> **This repo has no remote.** `markpeas`, `markdiff`, `loot` and the four new
+> **This repo has no remote.** `markpeas`, `marktamper`, `loot` and the four new
 > tools exist only on this disk. Add a remote and push.
 
 ## Requirements
 
-Python 3.9+. `LFIRecon`, `WebRecon` and `markdiff` need `requests` (plus
+Python 3.9+. `LFIRecon`, `WebRecon` and `marktamper` need `requests` (plus
 `beautifulsoup4` for WebRecon). `markscan`, `markserve`, `marktunnel`,
 `markreport`, `markpeas` and `loot` are stdlib-only. `markreport` optionally
 uses `mss`/`pillow` for screenshots and `pandoc` for PDF.

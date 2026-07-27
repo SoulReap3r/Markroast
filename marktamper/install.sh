@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Install markdiff as a global command so it runs anywhere on Kali.
-#   ./install.sh          -> installs to /usr/local/bin/markdiff
+# Install marktamper as a global command so it runs anywhere on Kali.
+#   ./install.sh          -> installs to /usr/local/bin/marktamper
 #   ./install.sh ~/bin     -> installs to a custom dir (must be on your PATH)
 set -e
 
-SRC="$(cd "$(dirname "$0")" && pwd)/markdiff.py"
+SRC="$(cd "$(dirname "$0")" && pwd)/marktamper.py"
 DEST_DIR="${1:-/usr/local/bin}"
-DEST="$DEST_DIR/markdiff"
+DEST="$DEST_DIR/marktamper"
 
 # dependency: requests
 if ! python3 -c "import requests" 2>/dev/null; then
@@ -24,4 +24,4 @@ else
 fi
 
 echo "[+] installed: $DEST"
-echo "[+] run anywhere:  markdiff --wizard -u http://TARGET/login"
+echo "[+] run anywhere:  marktamper --wizard -u http://TARGET/login"
