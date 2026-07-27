@@ -113,7 +113,26 @@ def _body_dict(template, payload):
 
 _thread_local = threading.local()
 
-def _session():
+# Field names that carry an anti-CSRF token. A static value in any of these
+# gets the request rejected before the tampered field is ever evaluated --
+# which looks exactly like "no bug here".
+CSRF_FIELDS = (
+    "_csrf", "csrf_token", "csrfmiddlewaretoken", "authenticity_token",
+    "__requestverificationtoken", "csrf", "_token", "xsrf_token",
+    "csrf_test_name", "nonce", "_wpnonce",
+)
+
+_HIDDEN_INPUT_RE = re.compile(
+    r"""<input[^>]*?name=["']?([\w\-\[\]]+)["']?[^>]*?value=["']([^"']*)["']""",
+    re.I,
+)
+_HIDDEN_INPUT_REV_RE = re.compile(
+    r"""<input[^>]*?value=["']([^"']*)["'][^>]*?name=["']?([\w\-\[\]]+)["']?""",
+    re.I,
+)
+
+
+def _session(fresh: bool = True):
     """One Session per thread.
 
     requests.Session is not thread-safe, and its cookie jar is shared mutable
@@ -121,13 +140,51 @@ def _session():
     authenticates) planted a Set-Cookie that was then replayed on every later
     request, poisoning the diff and making NEW-COOKIE -- the tool's headline
     signal -- order-dependent and unreproducible.
+
+    fresh=False keeps the jar, which is required for CSRF: the token is bound
+    to the session cookie issued alongside it, so clearing cookies between the
+    token fetch and the POST invalidates the token.
     """
     s = getattr(_thread_local, "sess", None)
     if s is None:
         s = requests.Session()
         _thread_local.sess = s
-    s.cookies.clear()
+    if fresh:
+        s.cookies.clear()
     return s
+
+
+def scrape_hidden_fields(sess, url, args) -> dict:
+    """GET a page and return its hidden form inputs (name -> value).
+
+    Used to obtain a live anti-CSRF token. The cookies the server sets during
+    this fetch stay in the session jar deliberately, because the token is only
+    valid together with them.
+    """
+    try:
+        r = sess.get(url, timeout=args.timeout,
+                     headers=_parse_headers(args), cookies=_parse_cookies(args),
+                     verify=getattr(args, "verify_tls", False), allow_redirects=True,
+                     proxies={"http": args.proxy, "https": args.proxy} if args.proxy else None)
+    except requests.RequestException:
+        return {}
+    found = {}
+    for rx, order in ((_HIDDEN_INPUT_RE, "nv"), (_HIDDEN_INPUT_REV_RE, "vn")):
+        for m in rx.finditer(r.text):
+            name, value = (m.group(1), m.group(2)) if order == "nv" else (m.group(2), m.group(1))
+            found.setdefault(name, value)
+    return found
+
+
+def detect_csrf_field(data_template: str) -> str:
+    """Return the CSRF field name present in --data, if any."""
+    if not data_template:
+        return ""
+    for pair in data_template.split("&"):
+        name = pair.split("=", 1)[0].strip()
+        if name.lower() in CSRF_FIELDS:
+            return name
+    return ""
 
 
 def send(args, payload, baseline_body=None):
@@ -140,7 +197,30 @@ def send(args, payload, baseline_body=None):
     except SystemExit:
         raise
     cookies = _parse_cookies(args)
-    sess = _session()
+
+    # CSRF: fetch a live token (and keep the cookies issued with it) so the
+    # request survives token validation and the tampered field is actually
+    # evaluated. Without this every response is a uniform rejection and the
+    # field looks solid when it may not be.
+    csrf_field = getattr(args, "_csrf_field", "")
+    sess = _session(fresh=not csrf_field)
+    if csrf_field and data is not None:
+        token_url = getattr(args, "csrf_url", "") or url
+        hidden = scrape_hidden_fields(sess, token_url, args)
+        token = hidden.get(csrf_field)
+        if token is None:
+            for k, v in hidden.items():
+                if k.lower() in CSRF_FIELDS:
+                    csrf_field, token = k, v
+                    break
+        if token is not None:
+            data[csrf_field] = token
+            # Carry any other hidden fields the form expects, without
+            # overwriting the field under test.
+            for k, v in hidden.items():
+                if k not in data:
+                    data[k] = v
+
     t0 = time.time()
     try:
         r = sess.request(args.method, url, data=data, headers=headers,
@@ -173,6 +253,22 @@ def run_diff(args, payloads):
     base_cookie_names = set(base.get("cookies_full") or {})
     print(CYN(f"[*] baseline  val={base_val!r}  code={base['code']} size={base['size']} "
               f"cookie={base['cookie'] or '-'} loc={base['loc'] or '-'} t={base['t']:.2f}s"))
+
+    # A 4xx baseline means the request never reached the logic under test. Say
+    # so now: otherwise every payload returns the same rejection, no diffs are
+    # found, and the run ends with "no differences" -- a false negative that
+    # reads like the field is solid.
+    if base["code"] in (400, 401, 403, 405, 419, 422) and not args._csrf_field:
+        print(YEL(f"[!] baseline returned HTTP {base['code']} — the request is being "
+                  f"REJECTED before your field is evaluated."))
+        print(YEL("    Any 'no differences' result below would be meaningless. Likely "
+                  "a CSRF token, auth, or a required header."))
+        if detect_csrf_field(args.data or ""):
+            print(YEL("    A CSRF field is present in --data. Re-run with --csrf "
+                      "(and --csrf-url if the token lives on another page)."))
+        else:
+            print(YEL("    Try: --csrf FIELD, -b 'session=...', or -H 'Referer: ...'"))
+        print()
     print(DIM(f"[*] fuzzing {len(payloads)} payloads on the FUZZ marker "
               f"(len tolerance +/-{args.len_tol}b)\n"))
     hit_list = []
@@ -392,6 +488,13 @@ def main():
     p.add_argument("--urlencode", action="store_true", help="URL-encode each payload")
     p.add_argument("--verify-tls", action="store_true",
                    help="verify TLS certificates (off by default for lab targets)")
+    p.add_argument("--csrf", metavar="FIELD", nargs="?", const="auto", default=None,
+                   help="fetch a live anti-CSRF token before each request. "
+                        "Auto-detects the field from --data; pass a name to force it.")
+    p.add_argument("--csrf-url", metavar="URL", default="",
+                   help="page to scrape the token from (default: the target URL)")
+    p.add_argument("--no-csrf", action="store_true",
+                   help="disable CSRF handling even if a token field is detected")
     p.add_argument("--ssrf", action="store_true", help="SSRF timing-oracle mode (classify by response time)")
     p.add_argument("-t", "--threads", type=int, default=10)
     p.add_argument("--timeout", type=float, default=10.0)
@@ -407,6 +510,22 @@ def main():
         sys.exit("[!] -u/--url is required (or use --wizard)")
     if FUZZ not in (args.url + (args.data or "")):
         sys.exit(f"[!] no {FUZZ} marker found in --url or --data")
+
+    # Decide CSRF handling. Default is ON when a token field is visible in
+    # --data: a static token means every request is rejected before the
+    # tampered field is evaluated, which reads as "no bug here".
+    args._csrf_field = ""
+    if not args.no_csrf:
+        if args.csrf and args.csrf != "auto":
+            args._csrf_field = args.csrf
+        else:
+            detected = detect_csrf_field(args.data or "")
+            if detected and (args.csrf or True):
+                args._csrf_field = detected
+    if args._csrf_field:
+        src = args.csrf_url or "the target URL"
+        print(DIM(f"[*] CSRF handling ON: refreshing '{args._csrf_field}' from {src} "
+                  f"before each request (--no-csrf to disable)"))
 
     if args.wordlist:
         with open(args.wordlist, encoding="utf-8", errors="replace") as f:
