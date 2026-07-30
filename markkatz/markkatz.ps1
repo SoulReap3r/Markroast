@@ -61,7 +61,10 @@ if (-not $isAdmin) {
     Write-Host (DIM "      Re-launch from an elevated prompt: Start-Process powershell -Verb runAs")
 }
 
-# Locate mimikatz.exe: explicit path -> same dir as this script -> PATH.
+# Locate mimikatz.exe: explicit path -> same dir as this script -> PATH ->
+# common OSCP/HTB Academy tool-drop locations (x64 preferred over Win32, since
+# a 32-bit mimikatz can't read a 64-bit lsass.exe) -> bounded recursive search
+# under C:\Tools. Auto-discovery is always printed, never silent.
 if (-not $MimikatzPath) {
     $here = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "mimikatz.exe"
     if (Test-Path $here) {
@@ -70,10 +73,35 @@ if (-not $MimikatzPath) {
         $onPath = Get-Command mimikatz.exe -ErrorAction SilentlyContinue
         if ($onPath) { $MimikatzPath = $onPath.Source }
     }
+    if (-not $MimikatzPath) {
+        $commonPaths = @(
+            "C:\Tools\mimikatz\x64\mimikatz.exe",
+            "C:\Tools\mimikatz\mimikatz.exe",
+            "C:\Tools\mimikatz\Win32\mimikatz.exe",
+            "$env:USERPROFILE\Desktop\mimikatz.exe",
+            "$env:USERPROFILE\Downloads\mimikatz.exe"
+        )
+        foreach ($p in $commonPaths) {
+            if (Test-Path $p) { $MimikatzPath = $p; break }
+        }
+    }
+    if (-not $MimikatzPath -and (Test-Path "C:\Tools")) {
+        Write-Host (DIM "  mimikatz.exe not in the usual spots -- searching C:\Tools (bounded depth)...")
+        $candidates = Get-ChildItem -Path "C:\Tools" -Filter "mimikatz.exe" -Recurse -Depth 3 -ErrorAction SilentlyContinue
+        $found = $candidates | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
+        if (-not $found) { $found = $candidates | Select-Object -First 1 }
+        if ($found) { $MimikatzPath = $found.FullName }
+    }
+    if ($MimikatzPath) { Write-Host (DIM "  auto-discovered: $MimikatzPath") }
+}
+if ((-not $MimikatzPath -or -not (Test-Path $MimikatzPath)) -and $Interactive) {
+    Write-Host (YEL "  [!] mimikatz.exe not found anywhere searched (script dir, PATH, C:\Tools, Desktop, Downloads).")
+    $typed = Read-Host "      Type the full path to mimikatz.exe (or leave blank to give up)"
+    if ($typed -and (Test-Path $typed)) { $MimikatzPath = $typed }
 }
 if (-not $MimikatzPath -or -not (Test-Path $MimikatzPath)) {
     Write-Host (RED "  [x] mimikatz.exe not found.")
-    Write-Host (DIM "      Pass -MimikatzPath <path>, or drop mimikatz.exe next to this script.")
+    Write-Host (DIM "      Pass -MimikatzPath <path> directly, or drop mimikatz.exe next to this script.")
     exit 1
 }
 Write-Host (DIM "  engine: $MimikatzPath")

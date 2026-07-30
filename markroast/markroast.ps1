@@ -54,7 +54,10 @@ $Interactive = (-not $Auto) -and ([Environment]::UserInteractive) -and (-not [Co
 Write-Host (MAG "  ==== markroast :: Kerberoasting wizard (Rubeus engine) ====")
 Write-Host "  user: $env:USERDOMAIN\$env:USERNAME   (no admin/elevation needed -- any domain user can Kerberoast)"
 
-# Locate Rubeus.exe: explicit path -> same dir as this script -> PATH.
+# Locate Rubeus.exe: explicit path -> same dir as this script -> PATH ->
+# common OSCP/HTB Academy tool-drop locations -> bounded recursive search
+# under C:\Tools. Each step is printed so auto-discovery is never silent
+# magic -- you always see exactly where it found (or didn't find) the engine.
 if (-not $RubeusPath) {
     $here = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "Rubeus.exe"
     if (Test-Path $here) {
@@ -63,10 +66,32 @@ if (-not $RubeusPath) {
         $onPath = Get-Command Rubeus.exe -ErrorAction SilentlyContinue
         if ($onPath) { $RubeusPath = $onPath.Source }
     }
+    if (-not $RubeusPath) {
+        $commonPaths = @(
+            "C:\Tools\Rubeus.exe",
+            "C:\Tools\Rubeus\Rubeus.exe",
+            "$env:USERPROFILE\Desktop\Rubeus.exe",
+            "$env:USERPROFILE\Downloads\Rubeus.exe"
+        )
+        foreach ($p in $commonPaths) {
+            if (Test-Path $p) { $RubeusPath = $p; break }
+        }
+    }
+    if (-not $RubeusPath -and (Test-Path "C:\Tools")) {
+        Write-Host (DIM "  Rubeus.exe not in the usual spots -- searching C:\Tools (bounded depth)...")
+        $found = Get-ChildItem -Path "C:\Tools" -Filter "Rubeus.exe" -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($found) { $RubeusPath = $found.FullName }
+    }
+    if ($RubeusPath) { Write-Host (DIM "  auto-discovered: $RubeusPath") }
+}
+if ((-not $RubeusPath -or -not (Test-Path $RubeusPath)) -and $Interactive) {
+    Write-Host (YEL "  [!] Rubeus.exe not found anywhere searched (script dir, PATH, C:\Tools, Desktop, Downloads).")
+    $typed = Read-Host "      Type the full path to Rubeus.exe (or leave blank to give up)"
+    if ($typed -and (Test-Path $typed)) { $RubeusPath = $typed }
 }
 if (-not $RubeusPath -or -not (Test-Path $RubeusPath)) {
     Write-Host (RED "  [x] Rubeus.exe not found.")
-    Write-Host (DIM "      Pass -RubeusPath <path>, or drop Rubeus.exe next to this script.")
+    Write-Host (DIM "      Pass -RubeusPath <path> directly, or drop Rubeus.exe next to this script.")
     exit 1
 }
 Write-Host (DIM "  engine: $RubeusPath")
