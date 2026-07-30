@@ -1,6 +1,6 @@
 # mark* — OSCP toolkit
 
-Ten tools that share one discipline: **enumerate, rank, and print the exact next
+Eleven tools that share one discipline: **enumerate, rank, and print the exact next
 command — never exploit automatically.** That keeps everything here exam-legal
 (AutoRecon and sqlmap are banned; a tool you wrote and can explain is not) and
 keeps you in control of what actually gets fired at a target.
@@ -18,6 +18,7 @@ keeps you in control of what actually gets fired at a target.
 | **marktunnel** | pivot | Paired attacker/target commands for chisel, ligolo, ssh, plink, sshuttle. Writes proxychains config and **verifies the tunnel actually forwards traffic**. |
 | **markpeas** | privesc | Linux privesc enumeration with confidence tiers and GTFOBins payloads. |
 | **markpeas-win** | privesc | Windows privesc in native PowerShell 5.1, zero dependencies, fileless delivery. |
+| **markkatz** | creds | Wizard on top of real mimikatz.exe — LSASS/SAM/DPAPI dumps, reformatted into clean per-user tables instead of a raw wall of text. |
 | **markreport** | report | Evidence capture, flag tracking, screenshot management, submission-ready report. |
 | **loot** | shared | Concurrency-safe findings store every tool writes into (`~/loot/<target>.json`). |
 
@@ -47,6 +48,9 @@ marktunnel verify --proxy-host 127.0.0.1 --sweep 172.16.5.0/24
 # 6. Privilege escalation  (--auto matters: a reverse shell has no TTY)
 python3 markpeas.py --auto --json /tmp/mp.json
 powershell -ep bypass -f markpeas-win.ps1 -Lhost 10.10.14.7
+
+# once elevated: pull creds for lateral movement
+powershell -ep bypass -f markkatz.ps1 -Auto -Module all
 
 # 7. Evidence, continuously — not at hour 23
 markreport proof -m MS01 -k proof.txt -v <hash>
