@@ -48,6 +48,16 @@ script, then on `PATH`.
 
 Every run starts with `privilege::debug` to grab `SeDebugPrivilege` first.
 
+## Summary — ranked next steps
+
+Every run ends with a ranked summary, not just a dump:
+
+- **Cleartext passwords** (highest value) → paired `crackmapexec`/`evil-winrm` one-liners per credential
+- **NTLM hashes** (LSASS live sessions + local SAM) → pass-the-hash one-liners (`crackmapexec -H`, `impacket-psexec -hashes`)
+- **DPAPI keys** → pointer to decrypt saved browser/wifi/RDP secrets with the recovered GUID + master key
+
+If nothing came back, it tells you to try elevating (local admin / `SeDebugPrivilege`) and re-run instead of just silently reporting zero.
+
 ## Notes
 
 - markkatz needs to run **elevated** (local Administrator) — it checks and
