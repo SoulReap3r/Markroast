@@ -38,6 +38,7 @@ script, then on `PATH`.
 | `-Auto` | Force non-interactive (implied automatically when stdin isn't a terminal) |
 | `-MimikatzPath <path>` | Path to `mimikatz.exe` |
 | `-Json <path>` | Write parsed results (not raw mimikatz text) to a JSON file |
+| `-Man` | Print the manual mimikatz/hashcat/transfer commands only; run nothing |
 | `-Exam` | Trim low-signal output (hides SHA1 lines) |
 | `-NoColor` | Disable ANSI colour |
 | `-HashFile <path>` | Where to write recovered NTLM hashes (default `markkatz_hashes.txt` in cwd) |
