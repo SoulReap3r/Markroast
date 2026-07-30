@@ -45,6 +45,7 @@ script, then on `PATH`.
 | `-Json <path>` | Write parsed account results to a JSON file |
 | `-HashFile <base>` | Base name for exported hash files (default `markroast_hashes`) |
 | `-Wordlist <path>` | If hashcat is on `PATH`, auto-crack every exported mode file and show cracked passwords in the summary |
+| `-UploadUrl <url>` | If hashcat *isn't* available locally (the common case on a Windows target), print a ready-to-paste `iwr -Method Put` command per hash file pointing at this URL (e.g. your `markserve --upload` endpoint) instead of leaving the transfer step to you |
 | `-Exam` | Trim low-signal output (hides PwdLastSet) |
 | `-NoColor` | Disable ANSI colour |
 

@@ -42,6 +42,7 @@ script, then on `PATH`.
 | `-NoColor` | Disable ANSI colour |
 | `-HashFile <path>` | Where to write recovered NTLM hashes (default `markkatz_hashes.txt` in cwd) |
 | `-Wordlist <path>` | If hashcat is on `PATH`, auto-crack recovered hashes against this wordlist and show cracked passwords in the summary |
+| `-UploadUrl <url>` | If hashcat *isn't* available locally, print a ready-to-paste `iwr -Method Put` command for the hash file pointing at this URL (e.g. your `markserve --upload` endpoint) |
 | `-SkipChecks` | Skip the LSA Protection / Credential Guard / WDigest pre-checks |
 
 ## Pre-run environment checks

