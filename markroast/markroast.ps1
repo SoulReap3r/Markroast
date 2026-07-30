@@ -227,6 +227,13 @@ if ($accounts.Count -gt 0) {
     }
 }
 
+# Fold cracked passwords back onto each account object so -Json (and any
+# orchestrator reading it back, e.g. markad) sees the crack result without
+# re-parsing hashcat output itself.
+foreach ($a in $accounts) {
+    $a | Add-Member -NotePropertyName CrackedPassword -NotePropertyValue $cracked[$a.Hash] -Force
+}
+
 if ($Json) {
     $accounts | ConvertTo-Json -Depth 4 | Out-File -Encoding utf8 $Json
     Write-Host (DIM "  wrote $Json")

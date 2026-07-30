@@ -1,0 +1,76 @@
+# markad
+
+One-stop AD attack wizard. Runs [markroast](../markroast) (Kerberoasting) and
+[markkatz](../markkatz) (LSASS/SAM/DPAPI via mimikatz) as a single guided
+walkthrough instead of you running each by hand and stitching the results
+together yourself. It branches on what it actually finds — cracked
+Kerberoast creds, or local admin for markkatz — and tells you the exact next
+command either way, in plain English.
+
+> Authorized security testing / OSCP / HTB lab use only.
+
+---
+
+## Quick start
+
+```powershell
+# Guided walkthrough, asks before each expensive step
+powershell -ep bypass -f markad.ps1
+
+# Fully automated: recon, roast, crack, dump creds if elevated -- no prompts
+powershell -ep bypass -f markad.ps1 -Auto -Wordlist rockyou.txt
+
+# Point at engines that aren't next to the scripts
+powershell -ep bypass -f markad.ps1 -RubeusPath C:\Tools\Rubeus.exe -MimikatzPath C:\Tools\mimikatz\x64\mimikatz.exe
+```
+
+markad expects `markroast.ps1` and `markkatz.ps1` either **next to this
+script** (drop all three in the same folder on the target — simplest for a
+real engagement) or at the sibling toolkit layout
+`..\markroast\markroast.ps1` / `..\markkatz\markkatz.ps1` (how this repo is
+laid out, for dev use). Override either with `-RoastScript` / `-KatzScript`.
+
+## What it does
+
+1. **Snapshot**: who you are, elevated or not, domain-joined or not.
+2. **Step 1 — Kerberoasting** (works as any domain user, no admin needed):
+   - Runs `-Scope stats` first — free recon, no tickets requested.
+   - Asks (or, with `-Auto`, just proceeds) to request + crack tickets for
+     every Kerberoastable account, via markroast's RC4/AES-aware hashcat
+     export.
+3. **Step 2 — Credential dumping** (needs local admin):
+   - If elevated: runs markkatz across LSASS/SAM/DPAPI.
+   - If **not** elevated: instead of dead air, it checks whether Step 1
+     already cracked a password and prints exactly how to test that account
+     for local admin (`nxc smb ... -u <user> -p '<pass>'`) here or on other
+     hosts. If nothing cracked either, it prints the cheapest next moves
+     (`whoami /priv`, `markpeas-win.ps1`, re-running Step 1 with a wordlist).
+4. **Summary**: what got cracked, what got dumped, and a one-line verdict on
+   whether you have anything usable yet.
+
+## Options
+
+| Flag | Purpose |
+|------|---------|
+| `-Auto` | Non-interactive: proceed through every step without prompting |
+| `-Wordlist <path>` | Passed through to markroast for Kerberoast hash cracking |
+| `-RubeusPath` / `-MimikatzPath` | Passed through to markroast / markkatz |
+| `-RoastScript` / `-KatzScript` | Override where the two sub-tools live |
+| `-OutDir <path>` | Where markad's own intermediate JSON files land (default: current directory) |
+| `-NoColor` | Disable ANSI colour (passed through too) |
+
+## Error handling
+
+Every failure point — a sub-script missing, an engine binary not found, not
+elevated, zero results — prints a plain-English reason and the exact next
+command to run, rather than a bare error or silent nothing. If a sub-script
+throws unexpectedly, markad catches it and tells you the direct command to
+re-run standalone so you can see the full error.
+
+## Why not just merge markroast and markkatz into one file?
+
+They stay separate on purpose — they solve genuinely different problems
+(Kerberoasting needs no privilege at all; LSASS/SAM/DPAPI dumping needs
+local admin) and each is independently useful and testable on its own. markad
+is the glue that chains them for the common case, but if you already know
+which one you need, running it directly is still the fastest path.

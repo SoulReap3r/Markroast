@@ -1,6 +1,6 @@
 # mark* — OSCP toolkit
 
-Twelve tools that share one discipline: **enumerate, rank, and print the exact next
+Thirteen tools that share one discipline: **enumerate, rank, and print the exact next
 command — never exploit automatically.** That keeps everything here exam-legal
 (AutoRecon and sqlmap are banned; a tool you wrote and can explain is not) and
 keeps you in control of what actually gets fired at a target.
@@ -20,6 +20,7 @@ keeps you in control of what actually gets fired at a target.
 | **markpeas-win** | privesc | Windows privesc in native PowerShell 5.1, zero dependencies, fileless delivery. |
 | **markkatz** | creds | Wizard on top of real mimikatz.exe — LSASS/SAM/DPAPI dumps, reformatted into clean per-user tables instead of a raw wall of text. Needs local admin. |
 | **markroast** | creds | Wizard on top of real Rubeus.exe — Kerberoasting with RC4/AES hashes auto-split into separate hashcat-mode files, ranked cracking summary. No admin needed. |
+| **markad** | creds | One-stop orchestrator: runs markroast then markkatz as a single guided walkthrough, branching on what it finds — cracked creds or local admin — and telling you the exact next command either way. |
 | **markreport** | report | Evidence capture, flag tracking, screenshot management, submission-ready report. |
 | **loot** | shared | Concurrency-safe findings store every tool writes into (`~/loot/<target>.json`). |
 
@@ -44,6 +45,8 @@ marksploit -t 192.168.1.0/24 -u users.txt -p passwords.txt
 
 # any domain creds, no admin needed -- Kerberoast before you even try to escalate
 powershell -ep bypass -f markroast.ps1 -Auto -Scope all -Wordlist rockyou.txt
+# or run the whole roast -> creds walkthrough in one go:
+powershell -ep bypass -f markad.ps1 -Auto -Wordlist rockyou.txt
 
 # 5. Pivot to the internal set  (without this the AD points are unreachable)
 marktunnel plan --subnet 172.16.5.0/24
