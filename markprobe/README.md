@@ -1,4 +1,4 @@
-# marktamper
+# markprobe
 
 Web field **tamper + response-diff + SSRF-timing** checker — the CLI version of
 Burp Intruder + Comparer, plus an SSRF timing oracle, built for the **trust /
@@ -12,12 +12,12 @@ Scanners find signature bugs (SQLi, XSS, known SSRF-with-callback). They are bli
 to **trust** bugs — "this hidden field picks the auth server", "empty password =
 valid login", "change userId to read other data", "set price=0". Those only exist
 because a human designed the trust wrong, so only a human (or this tool's
-auto-diff) notices. marktamper automates the manual loop: **baseline a normal
+auto-diff) notices. markprobe automates the manual loop: **baseline a normal
 response → change one field → flag anything that differs.**
 
 ## How it works
 Put the marker `FUZZ` where the payload goes (in `--data` for POST, or the URL).
-marktamper auto-baselines with a junk value, then for every payload flags a change in:
+markprobe auto-baselines with a junk value, then for every payload flags a change in:
 **status · body length · a new Set-Cookie · a redirect · reflection** — or, in
 `--ssrf` mode, classifies the **response time** into open / closed / filtered.
 
@@ -25,8 +25,8 @@ marktamper auto-baselines with a junk value, then for every payload flags a chan
 ```bash
 git clone git@github.com:SoulReap3r/Client-Side-Trust.git
 cd Client-Side-Trust
-chmod +x install.sh && ./install.sh          # -> /usr/local/bin/marktamper
-marktamper --wizard -u http://TARGET/login     # now works from any directory
+chmod +x install.sh && ./install.sh          # -> /usr/local/bin/markprobe
+markprobe --wizard -u http://TARGET/login     # now works from any directory
 ```
 (One dependency: `requests` — the installer adds it if missing.)
 
@@ -35,7 +35,7 @@ One command. It fetches the form, **flags the fields the server might trust** (h
 `ldapuri`, `redirect`, `role`, `id`…), shows you the exact request, runs the checks,
 and **explains every result in plain English** (a NEW-COOKIE = you're in):
 ```bash
-marktamper.py --wizard -u http://TARGET/login
+markprobe.py --wizard -u http://TARGET/login
 ```
 Just answer a couple of prompts (which field to tamper, a valid username). Everything
 below is the manual/scriptable version once you know what you want.
@@ -44,18 +44,18 @@ below is the manual/scriptable version once you know what you want.
 
 ```bash
 # Auth-bypass hunt on a login (built-in trust payloads incl. empty password)
-marktamper.py -u http://T/login -X POST \
+markprobe.py -u http://T/login -X POST \
     --data 'username=VALIDUSER&password=FUZZ&ldapuri=ldap://10.0.0.2:389'
 
 # IDOR — tamper a numeric id with a wordlist
-marktamper.py -u 'http://T/blog/FUZZ' -X GET -w ids.txt
+markprobe.py -u 'http://T/blog/FUZZ' -X GET -w ids.txt
 
 # SSRF internal scan via a controllable uri field (timing oracle)
-marktamper.py -u http://T/login -X POST --ssrf \
+markprobe.py -u http://T/login -X POST --ssrf \
     --data 'username=a&password=b&ldapuri=ldap://FUZZ:389' -w hosts.txt
 
 # Authenticated testing + route through Burp
-marktamper.py -u http://T/admin -X POST --data 'x=FUZZ' \
+markprobe.py -u http://T/admin -X POST --data 'x=FUZZ' \
     -b 'session=abc' --proxy http://127.0.0.1:8080 -v
 ```
 

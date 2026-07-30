@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-marktamper - web field tamper + response-diff + SSRF-timing checker.
+markprobe - web field tamper + response-diff + SSRF-timing checker.
 
 Finds the trust / logic bugs that scanners miss: change ONE field, auto-baseline
 a "normal" response, then flag any payload whose response DIFFERS - by status,
@@ -22,14 +22,14 @@ Put the marker  FUZZ  where the payload goes (in --data for POST, or in -u/URL).
 
 Examples:
   # auth-bypass hunt on an LDAP login (built-in trust payloads incl. empty pass)
-  marktamper.py -u http://T/login -X POST \
+  markprobe.py -u http://T/login -X POST \
       --data 'username=VALID_USER&password=FUZZ&ldapuri=ldap://INTERNAL_IP:389'
 
   # tamper a numeric id for IDOR, wordlist of ids
-  marktamper.py -u 'http://T/blog/FUZZ' -X GET -w ids.txt
+  markprobe.py -u 'http://T/blog/FUZZ' -X GET -w ids.txt
 
   # SSRF internal host scan via a controllable uri field (timing oracle)
-  marktamper.py -u http://T/login -X POST --ssrf \
+  markprobe.py -u http://T/login -X POST --ssrf \
       --data 'username=a&password=b&ldapuri=ldap://FUZZ:389' -w hosts.txt
 """
 import argparse, concurrent.futures as cf, re, statistics, sys, threading, time
@@ -370,7 +370,7 @@ def _flag(name, value):
     return False
 
 def wizard(args):
-    print(CYN("\n================ marktamper wizard ================"))
+    print(CYN("\n================ markprobe wizard ================"))
     print(DIM("  I fetch the form, point out fields the server might TRUST from you,\n"
               "  build the tamper request, run the checks, and explain the results.\n"))
     url = args.url or _ask("Target form/login URL", "http://TARGET/login")
@@ -466,12 +466,12 @@ def wizard(args):
             for _, n, _ in form["inputs"])
         print(CYN("\n  [bonus] a uri/scheme field is present - scan the internal net through it:\n"))
         print(DIM("     printf '172.16.0.2\\n172.16.0.3\\n172.16.0.20\\n' > hosts.txt"))
-        print(GRN(f"     marktamper -u {form['action']} -X POST --ssrf -w hosts.txt --data '{ssrf_data}'"))
+        print(GRN(f"     markprobe -u {form['action']} -X POST --ssrf -w hosts.txt --data '{ssrf_data}'"))
     print(CYN("\n  ==========================================================\n"))
 
 # ---- cli --------------------------------------------------------------------
 def main():
-    p = argparse.ArgumentParser(prog="marktamper",
+    p = argparse.ArgumentParser(prog="markprobe",
         description="Web field tamper + response-diff + SSRF-timing checker. "
                     "Put FUZZ where the payload goes.",
         formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)

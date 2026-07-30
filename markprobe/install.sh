@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Install marktamper as a global command so it runs anywhere on Kali.
-#   ./install.sh          -> installs to /usr/local/bin/marktamper
+# Install markprobe as a global command so it runs anywhere on Kali.
+#   ./install.sh          -> installs to /usr/local/bin/markprobe
 #   ./install.sh ~/bin     -> installs to a custom dir (must be on your PATH)
 set -e
 
-SRC="$(cd "$(dirname "$0")" && pwd)/marktamper.py"
+SRC="$(cd "$(dirname "$0")" && pwd)/markprobe.py"
 DEST_DIR="${1:-/usr/local/bin}"
-DEST="$DEST_DIR/marktamper"
+DEST="$DEST_DIR/markprobe"
 
 # dependency: requests
 if ! python3 -c "import requests" 2>/dev/null; then
@@ -24,4 +24,4 @@ else
 fi
 
 echo "[+] installed: $DEST"
-echo "[+] run anywhere:  marktamper --wizard -u http://TARGET/login"
+echo "[+] run anywhere:  markprobe --wizard -u http://TARGET/login"
