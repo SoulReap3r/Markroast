@@ -24,6 +24,9 @@ powershell -ep bypass -f markkatz.ps1 -Module lsass -MimikatzPath C:\Tools\mimik
 
 # Also auto-crack recovered NTLM hashes with hashcat, fold cracked passwords into the summary
 powershell -ep bypass -f markkatz.ps1 -Auto -Wordlist rockyou.txt
+
+# DCSync -- needs DA/replication rights on YOUR domain identity, NOT local admin
+powershell -ep bypass -f markkatz.ps1 -Module dcsync -DcsyncUser krbtgt
 ```
 
 If `-MimikatzPath` is omitted, markkatz looks for `mimikatz.exe` next to the
@@ -33,12 +36,15 @@ script, then on `PATH`.
 
 | Flag | Purpose |
 |------|---------|
-| `-Wizard` | Interactive menu: choose LSASS / SAM / DPAPI / all, with a one-line explanation of each |
-| `-Module <lsass\|sam\|dpapi\|all>` | Run non-interactively without the menu |
+| `-Wizard` | Interactive menu: choose LSASS / SAM / DPAPI / all / DCSync, with a one-line explanation of each |
+| `-Module <lsass\|sam\|dpapi\|all\|dcsync>` | Run non-interactively without the menu |
+| `-DcsyncUser <name>` | Account to sync (default `krbtgt`) when `-Module dcsync` |
+| `-DcsyncAll` | Sync the whole domain instead of one account (large output) |
 | `-Auto` | Force non-interactive (implied automatically when stdin isn't a terminal) |
 | `-MimikatzPath <path>` | Path to `mimikatz.exe` |
 | `-Json <path>` | Write parsed results (not raw mimikatz text) to a JSON file |
 | `-Man` | Print the manual mimikatz/hashcat/transfer commands only; run nothing |
+| `-Help`, `-h` | Print usage/options and exit; works standalone, no engine needed |
 | `-Exam` | Trim low-signal output (hides SHA1 lines) |
 | `-NoColor` | Disable ANSI colour |
 | `-HashFile <path>` | Where to write recovered NTLM hashes (default `markkatz_hashes.txt` in cwd) |
@@ -79,8 +85,9 @@ cracked cleartext password inline in the summary next to that hash.
 | `lsass` | `sekurlsa::logonpasswords` | Per-user NTLM / SHA1 / cleartext password from live logon sessions. Cleartext needs WDigest/cached creds. |
 | `sam` | `lsadump::sam` | Local account NTLM hashes from the SAM hive. Needs a local Administrator token. |
 | `dpapi` | `sekurlsa::dpapi` | DPAPI master keys pulled straight from LSASS memory (no domain backup key needed) — feed the GUID/key into `dpapi::cred` to decrypt saved browser/wifi/RDP creds. |
+| `dcsync` | `lsadump::dcsync /user:<name>` (or `/all /csv`) | Domain-wide account hashes via the MS-DRSR replication protocol. **Needs no local admin at all** — only requires *your domain identity* to have replication rights (Domain Admins/Enterprise Admins, or a delegated `Get-Changes`/`Get-Changes-All` grant) and network reach to a DC. `krbtgt` is golden-ticket material, flagged accordingly. |
 
-Every run starts with `privilege::debug` to grab `SeDebugPrivilege` first.
+`lsass`/`sam`/`dpapi`/`all` start with `privilege::debug` to grab `SeDebugPrivilege` first. `dcsync` skips that entirely — it never touches local LSASS memory, so the elevation checks and LSA Protection/Credential Guard/WDigest pre-checks are all skipped for it too, and a lightweight pre-check instead looks at whether your current token carries a Domain Admins/Enterprise Admins SID (well-known RID `-512`/`-519`). That check **cannot** see rights delegated directly via ACL without group membership — it's advance warning, not a hard gate, so DCSync still gets attempted either way.
 
 ## Summary — ranked next steps
 
@@ -89,6 +96,7 @@ Every run ends with a ranked summary, not just a dump:
 - **Cleartext passwords** (highest value) → paired `crackmapexec`/`evil-winrm` one-liners per credential
 - **NTLM hashes** (LSASS live sessions + local SAM) → pass-the-hash one-liners (`crackmapexec -H`, `impacket-psexec -hashes`)
 - **DPAPI keys** → pointer to decrypt saved browser/wifi/RDP secrets with the recovered GUID + master key
+- **DCSync hashes** → fold into the same pass-the-hash export/crack pipeline as SAM hashes, with `krbtgt` and `*Admin*` accounts flagged HIGH VALUE
 
 If nothing came back, it tells you to try elevating (local admin / `SeDebugPrivilege`) and re-run instead of just silently reporting zero.
 

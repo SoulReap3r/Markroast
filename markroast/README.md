@@ -49,6 +49,7 @@ script, then on `PATH`.
 | `-User <samaccountname>` | Required when `-Scope user`; optional single-account filter when `-Scope asrep` |
 | `-Auto` | Force non-interactive (implied automatically when stdin isn't a terminal) |
 | `-Man` | Print the manual Rubeus/hashcat/transfer commands only; run nothing |
+| `-Help`, `-h` | Print usage/scopes/options and exit; works standalone, no engine needed |
 | `-RubeusPath <path>` | Path to `Rubeus.exe` |
 | `-Json <path>` | Write results to a JSON file: `{ Accounts: [...], ModeFiles: {13100: "...", 19700: "..."}, UploadUrl: "..." }` — the `ModeFiles` map lets an orchestrator (e.g. markad) reconstruct the exact hashcat command per mode without re-deriving filenames itself |
 | `-HashFile <base>` | Base name for exported hash files (default `markroast_hashes`) |

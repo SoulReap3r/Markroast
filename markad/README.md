@@ -52,11 +52,12 @@ optional — markad runs fully without it, just tells you it's missing when
 
 ```
   ==== markad :: main menu ====
-    [1] Full Auto        - Kerberoast -> AS-REP -> creds (if admin) -> privesc, chained
+    [1] Full Auto        - Kerberoast -> AS-REP -> creds (if admin) -> DCSync -> privesc, chained
     [2] Kerberoast only  - SPN accounts, any domain user
     [3] AS-REP roast     - DontRequirePreauth, no creds needed at all
     [4] Credential dump  - LSASS/SAM/DPAPI via mimikatz, needs local admin
     [5] Local privesc    - markpeas-win.ps1 enumeration
+    [6] DCSync           - domain-wide hash dump, needs DA/replication rights (NOT local admin)
     [0] Summary + exit
 
   Suggested next: [2] Kerberoast first -- free info, no admin needed
@@ -65,23 +66,29 @@ optional — markad runs fully without it, just tells you it's missing when
 Every step run gets a `[done]` mark next to it on the next redraw, and the
 "Suggested next" line updates based on what's actually happened this
 session — the same accumulate-state-then-suggest pattern as LFIRecon's
-wizard, scaled down to markad's 4 real actions instead of 20+ sub-steps:
+wizard, scaled down to markad's 5 real actions instead of 20+ sub-steps:
 
 1. Not roasted yet → suggests `[2]` (free, no admin needed, do it first).
 2. Roasted but not AS-REP'd → suggests `[3]` (cheap complementary check).
-3. Cracked a password but not admin → suggests testing it for local admin,
+3. Not tried DCSync yet → suggests `[6]` (also costs nothing, no local admin
+   needed — only works if your domain identity already has replication
+   rights, but there's no downside to trying).
+4. Cracked a password but not admin → suggests testing it for local admin,
    or `[5]` if nothing panned out.
-4. Became admin but haven't dumped creds → suggests `[4]`.
-5. Nothing left to try → points at `[0]` for the final summary.
+5. Became admin but haven't dumped creds → suggests `[4]`.
+6. Nothing left to try → points at `[0]` for the final summary.
 
-**`[1]` Full Auto** runs all four steps in sequence — this is exactly what
+**`[1]` Full Auto** runs all five steps in sequence — this is exactly what
 `-Auto` does non-interactively, so testing one validates the other.
 
 ## What each step does
 
 - **`[2]` Kerberoasting** (any domain user, no admin needed): `-Scope stats`
-  first for free recon, then asks (or auto-proceeds) to request + crack
-  tickets for every account, via markroast's RC4/AES-aware hashcat export.
+  first for free recon, then a sub-prompt for **all / admincount=1-only /
+  single named account** (mirroring markroast's own `-Wizard`) before
+  requesting + cracking tickets via markroast's RC4/AES-aware hashcat
+  export. Non-interactive (`-Auto`) skips the sub-prompt and always sweeps
+  all accounts.
 - **`[3]` AS-REP roasting** (no valid credentials needed at all): a
   different attack surface (`DontRequirePreauth` accounts) — offered
   regardless of whether Kerberoasting found anything.
@@ -92,6 +99,12 @@ wizard, scaled down to markad's 4 real actions instead of 20+ sub-steps:
 - **`[5]` Local privesc**: runs markpeas-win.ps1 if available. Skips itself
   with a note if you're already elevated — no point enumerating for privesc
   you don't need.
+- **`[6]` DCSync** (domain-wide hash dump): completely independent of local
+  elevation — needs *your domain identity* (not this machine) to have
+  replication rights. Prompts for a username (default `krbtgt`) or the
+  whole domain, non-interactively defaults to `krbtgt` only (a full-domain
+  dump is not something `-Auto` should do without asking). `krbtgt` and
+  `*Admin*` accounts get flagged as high-value in the output.
 - If hashcat isn't on this box (the normal case for a Windows target),
   markroast/markkatz print the exact transfer command themselves — pass
   `-UploadUrl` so that's a ready-to-paste `iwr -Method Put` line instead of
@@ -99,9 +112,9 @@ wizard, scaled down to markad's 4 real actions instead of 20+ sub-steps:
 
 The **final summary** (`[0]`, or printed automatically after `-Auto`/Full
 Auto) shows what got cracked (Kerberoast + AS-REP combined), what got
-dumped, and — the part that used to require scrolling back up through the
-whole transcript — the exact `hashcat`/`iwr` command for every hash that's
-still uncracked, reprinted at the very end.
+dumped, DCSync results, and — the part that used to require scrolling back
+up through the whole transcript — the exact `hashcat`/`iwr` command for
+every hash that's still uncracked, reprinted at the very end.
 
 ## `-Man` mode: manual commands, nothing executed
 
@@ -121,6 +134,7 @@ ready — and exits without running or touching anything. Useful for:
 | `-Wizard` | Force the numbered menu even if auto-detected as non-interactive (e.g. piped input) |
 | `-Auto` | Skip the menu; run the Full Auto chain once, no prompts |
 | `-Man` | Print the manual command sequence only; run nothing |
+| `-Help`, `-h` | Print usage/menu/options and exit; works standalone, no sub-tools needed |
 | `-Wordlist <path>` | Passed through to markroast/markkatz for hash cracking, if hashcat is on this box |
 | `-UploadUrl <url>` | Passed through to markroast/markkatz -- when hashcat isn't found locally (the common case), they print the exact `iwr -Method Put` command to send hashes to this URL instead of leaving you to work it out |
 | `-RubeusPath` / `-MimikatzPath` | Passed through to markroast / markkatz |
