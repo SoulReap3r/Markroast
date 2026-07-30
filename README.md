@@ -1,6 +1,6 @@
 # mark* — OSCP toolkit
 
-Eleven tools that share one discipline: **enumerate, rank, and print the exact next
+Twelve tools that share one discipline: **enumerate, rank, and print the exact next
 command — never exploit automatically.** That keeps everything here exam-legal
 (AutoRecon and sqlmap are banned; a tool you wrote and can explain is not) and
 keeps you in control of what actually gets fired at a target.
@@ -18,7 +18,8 @@ keeps you in control of what actually gets fired at a target.
 | **marktunnel** | pivot | Paired attacker/target commands for chisel, ligolo, ssh, plink, sshuttle. Writes proxychains config and **verifies the tunnel actually forwards traffic**. |
 | **markpeas** | privesc | Linux privesc enumeration with confidence tiers and GTFOBins payloads. |
 | **markpeas-win** | privesc | Windows privesc in native PowerShell 5.1, zero dependencies, fileless delivery. |
-| **markkatz** | creds | Wizard on top of real mimikatz.exe — LSASS/SAM/DPAPI dumps, reformatted into clean per-user tables instead of a raw wall of text. |
+| **markkatz** | creds | Wizard on top of real mimikatz.exe — LSASS/SAM/DPAPI dumps, reformatted into clean per-user tables instead of a raw wall of text. Needs local admin. |
+| **markroast** | creds | Wizard on top of real Rubeus.exe — Kerberoasting with RC4/AES hashes auto-split into separate hashcat-mode files, ranked cracking summary. No admin needed. |
 | **markreport** | report | Evidence capture, flag tracking, screenshot management, submission-ready report. |
 | **loot** | shared | Concurrency-safe findings store every tool writes into (`~/loot/<target>.json`). |
 
@@ -40,6 +41,9 @@ markprobe -u http://192.168.1.10/login -X POST --data 'user=admin&pass=FUZZ'
 
 # 4. Credentials and AD
 marksploit -t 192.168.1.0/24 -u users.txt -p passwords.txt
+
+# any domain creds, no admin needed -- Kerberoast before you even try to escalate
+powershell -ep bypass -f markroast.ps1 -Auto -Scope all -Wordlist rockyou.txt
 
 # 5. Pivot to the internal set  (without this the AD points are unreachable)
 marktunnel plan --subnet 172.16.5.0/24
