@@ -280,7 +280,14 @@ foreach ($a in $accounts) {
 }
 
 if ($Json) {
-    $accounts | ConvertTo-Json -Depth 4 | Out-File -Encoding utf8 $Json
+    # Wrapped (not a bare array) so an orchestrator like markad can also read
+    # back which mode file maps to which hashcat -m number, instead of having
+    # to guess/reconstruct the filenames itself.
+    [pscustomobject]@{
+        Accounts  = $accounts
+        ModeFiles = $modeFiles
+        UploadUrl = $UploadUrl
+    } | ConvertTo-Json -Depth 4 | Out-File -Encoding utf8 $Json
     Write-Host (DIM "  wrote $Json")
 }
 

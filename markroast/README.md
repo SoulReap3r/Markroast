@@ -42,7 +42,7 @@ script, then on `PATH`.
 | `-User <samaccountname>` | Required when `-Scope user` |
 | `-Auto` | Force non-interactive (implied automatically when stdin isn't a terminal) |
 | `-RubeusPath <path>` | Path to `Rubeus.exe` |
-| `-Json <path>` | Write parsed account results to a JSON file |
+| `-Json <path>` | Write results to a JSON file: `{ Accounts: [...], ModeFiles: {13100: "...", 19700: "..."}, UploadUrl: "..." }` — the `ModeFiles` map lets an orchestrator (e.g. markad) reconstruct the exact hashcat command per mode without re-deriving filenames itself |
 | `-HashFile <base>` | Base name for exported hash files (default `markroast_hashes`) |
 | `-Wordlist <path>` | If hashcat is on `PATH`, auto-crack every exported mode file and show cracked passwords in the summary |
 | `-UploadUrl <url>` | If hashcat *isn't* available locally (the common case on a Windows target), print a ready-to-paste `iwr -Method Put` command per hash file pointing at this URL (e.g. your `markserve --upload` endpoint) instead of leaving the transfer step to you |
