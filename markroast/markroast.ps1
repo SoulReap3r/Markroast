@@ -288,7 +288,9 @@ if ($Scope -ne "stats") {
             HashcatMode    = $hashcatMode
         }
     }
-    $accounts = $accounts | Sort-Object SamAccountName -Unique
+    # @() wrap: piping zero objects through Sort-Object and reassigning yields
+    # $null, not @() -- which then serializes to JSON `null` instead of `[]`.
+    $accounts = @($accounts | Sort-Object SamAccountName -Unique)
 }
 
 # ================================================================== OUTPUT =====

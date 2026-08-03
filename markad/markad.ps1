@@ -113,6 +113,7 @@ if ($Help) {
     Write-Host "    [4] Credential dump  LSASS/SAM/DPAPI via mimikatz, needs local admin"
     Write-Host "    [5] Local privesc    markpeas-win.ps1 enumeration"
     Write-Host "    [6] DCSync           domain-wide hash dump; needs DA/replication rights, NOT local admin"
+    Write-Host "    [7] Man / cheatsheet print the manual commands, run nothing"
     Write-Host "    [0] Summary + exit"
     Write-Host ""
     Write-Host (CYN "  OPTIONS")
@@ -176,8 +177,10 @@ if (-not $RoastScript -and -not $KatzScript) {
 # Prints the exact literal commands the Full Auto chain would run -- nothing
 # here actually executes. Useful for the exam/report, for learning the manual
 # technique, or when you'd rather type each step yourself and see the raw
-# tool output directly instead of markad's reformatted version.
-if ($Man) {
+# tool output directly instead of markad's reformatted version. Callable both
+# as `-Man` at launch (prints and exits immediately, before any tool
+# resolution) and as menu option [7] (prints and returns to the menu).
+function Show-ManPlaybook {
     $rp = if ($RubeusPath) { $RubeusPath } else { "C:\Tools\Rubeus.exe" }
     $mp = if ($MimikatzPath) { $MimikatzPath } else { "C:\Tools\mimikatz\x64\mimikatz.exe" }
     $hashBase = "markroast_hashes"
@@ -235,6 +238,10 @@ if ($Man) {
     Write-Host "    nxc smb <targets> -u <user> -p '<cracked-password>'"
     Write-Host ""
     Write-Host (DIM "  markad -Man done. Nothing was executed.")
+}
+
+if ($Man) {
+    Show-ManPlaybook
     exit 0
 }
 
@@ -252,6 +259,14 @@ $script:ran = @{ roast = $false; asrep = $false; creds = $false; dcsync = $false
 # JSON back and folds cracked/uncracked accounts into the script-scoped
 # tracking so the menu, suggestions, and final summary see both roast types
 # together regardless of which order they were run in.
+function Get-JsonArrayCount($val) {
+    # ConvertFrom-Json turns an empty JSON array ([]) into $null, not @() --
+    # @($null) is a one-element array containing $null, so a naive @($val).Count
+    # reports 1 instead of 0 whenever the underlying result set was empty.
+    if ($null -eq $val) { return 0 }
+    return @($val).Count
+}
+
 function Merge-RoastResult($jsonPath) {
     if (-not (Test-Path $jsonPath)) { return }
     try {
@@ -411,7 +426,7 @@ function Invoke-CredsStep {
         try {
             $katzResult = Get-Content -Raw $katzJson | ConvertFrom-Json
             $script:katzHits = @($katzResult.lsass | Where-Object { $_.NTLM -or $_.Cleartext }).Count +
-                        @($katzResult.sam).Count + @($katzResult.dpapi).Count
+                        (Get-JsonArrayCount $katzResult.sam) + (Get-JsonArrayCount $katzResult.dpapi)
         } catch {
             Write-Host (YEL "  [i] Couldn't parse $katzJson back -- see markkatz's own output above for results.")
         }
@@ -452,7 +467,7 @@ function Invoke-DcsyncStep {
     if (Test-Path $dcsyncJson) {
         try {
             $dcResult = Get-Content -Raw $dcsyncJson | ConvertFrom-Json
-            $script:dcsyncHits = @($dcResult.dcsync).Count
+            $script:dcsyncHits = Get-JsonArrayCount $dcResult.dcsync
         } catch {
             Write-Host (YEL "  [i] Couldn't parse $dcsyncJson back -- see markkatz's own output above for results.")
         }
@@ -564,6 +579,7 @@ function Show-Menu {
     Write-Host "    [4] Credential dump  - LSASS/SAM/DPAPI via mimikatz, needs local admin$m4"
     Write-Host "    [5] Local privesc    - markpeas-win.ps1 enumeration$m5"
     Write-Host "    [6] DCSync           - domain-wide hash dump, needs DA/replication rights (NOT local admin)$m6"
+    Write-Host "    [7] Man / cheatsheet - print the manual commands, run nothing"
     Write-Host "    [0] Summary + exit"
     Write-Host ""
     Write-Host (YEL "  Suggested next: $(Get-Suggestion)")
@@ -598,8 +614,9 @@ if (-not $Wizard -and ($Auto -or -not $Interactive)) {
             "4" { Invoke-CredsStep }
             "5" { Invoke-PrivescStep }
             "6" { Invoke-DcsyncStep }
+            "7" { Show-ManPlaybook }
             { $_ -in @("0", "q", "quit", "exit", "") } { $exit = $true }
-            default { Write-Host (RED "  [!] invalid option -- pick 0-6") }
+            default { Write-Host (RED "  [!] invalid option -- pick 0-7") }
         }
         if ($exit) { break }
     }

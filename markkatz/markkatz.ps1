@@ -349,7 +349,10 @@ if ($Module -in @("lsass", "all")) {
         }
     }
     # de-dupe: same user/domain shows up once per logon session
-    $results.lsass = $results.lsass | Sort-Object User, Domain, NTLM, Cleartext -Unique
+    # @(...) wrap: piping zero objects through Sort-Object and reassigning
+    # yields $null, not @() -- which then serializes to JSON `null` instead
+    # of `[]` and breaks any consumer's @($x).Count back-conversion.
+    $results.lsass = @($results.lsass | Sort-Object User, Domain, NTLM, Cleartext -Unique)
 }
 
 # --- lsadump::sam: RID / User / Hash NTLM lines -------------------------------
@@ -370,7 +373,7 @@ if ($Module -in @("dpapi", "all")) {
     foreach ($m in $dpMatches) {
         $results.dpapi += [pscustomobject]@{ GUID = $m.Groups[1].Value; Sha1Key = $m.Groups[2].Value }
     }
-    $results.dpapi = $results.dpapi | Sort-Object GUID, Sha1Key -Unique
+    $results.dpapi = @($results.dpapi | Sort-Object GUID, Sha1Key -Unique)
 }
 
 # --- lsadump::dcsync: per-account "SAM Username" + "Hash NTLM" ----------------
@@ -390,7 +393,7 @@ if ($Module -eq "dcsync") {
             User = $m.Groups[1].Value; Domain = $dcDomain; NTLM = $m.Groups[2].Value
         }
     }
-    $results.dcsync = $results.dcsync | Sort-Object User, NTLM -Unique
+    $results.dcsync = @($results.dcsync | Sort-Object User, NTLM -Unique)
 }
 
 # ================================================================== OUTPUT =====
@@ -455,7 +458,7 @@ $clear = $results.lsass | Where-Object Cleartext
 $ntlmCreds = @($results.lsass | Where-Object NTLM) +
              @($results.sam | ForEach-Object { [pscustomobject]@{ User=$_.User; Domain=$env:COMPUTERNAME; NTLM=$_.NTLM } }) +
              @($results.dcsync | ForEach-Object { [pscustomobject]@{ User=$_.User; Domain=$_.Domain; NTLM=$_.NTLM } })
-$ntlmCreds = $ntlmCreds | Sort-Object User, Domain, NTLM -Unique
+$ntlmCreds = @($ntlmCreds | Sort-Object User, Domain, NTLM -Unique)
 
 # --------------------------------------------------------- hash file export ---
 $cracked = @{}
