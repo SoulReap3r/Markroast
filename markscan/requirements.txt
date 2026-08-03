@@ -1,0 +1,14 @@
+# markscan — Python 3.9+, standard library only.
+# No third-party dependencies: argparse, subprocess, socket, ssl,
+# concurrent.futures and xml.etree cover everything.
+#
+# External binaries markscan WRAPS or SUGGESTS (not Python packages, not
+# installed by this file):
+#   nmap            — wrapped; markscan degrades to a stdlib connect scanner
+#                     when it is missing
+#   impacket, kerbrute, ldapsearch, smbclient, crackmapexec/netexec,
+#   evil-winrm, snmpwalk, feroxbuster/gobuster/ffuf, redis-cli, ...
+#                   — only ever printed as suggested next commands
+#
+# Deliberately absent: AutoRecon (banned on the OSCP exam) and sqlmap
+# (banned entirely).

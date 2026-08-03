@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "PowerShell(New-Item -ItemType Directory -Path \"C:\\\\Users\\\\mark_\\\\Practice\\\\modularisation_lab\\\\LFI\\\\LFIRecon\")",
+      "PowerShell(New-Item -ItemType Directory -Path \"C:\\\\Users\\\\mark_\\\\Practice\\\\modularisation_lab\\\\LFI\\\\LFIRecon\\\\scanners\")",
+      "PowerShell($content = Get-Content \"C:\\\\Users\\\\mark_\\\\Practice\\\\modularisation_lab\\\\LFI\\\\LFIRecon\\\\scanners\\\\rfi.py\" -Raw -Encoding Byte; Write-Host \"File size: $\\($content.Length\\) bytes\"; $non_ascii = $content | Where-Object { $_ -gt 127 }; Write-Host \"Non-ASCII bytes: $\\($non_ascii.Count\\)\")",
+      "PowerShell(Test-Path \"C:\\\\Users\\\\mark_\\\\Practice\\\\modularisation_lab\\\\LFI\\\\LFIRecon\\\\scanners\\\\log_poison.py\"; \\(Get-Item \"C:\\\\Users\\\\mark_\\\\Practice\\\\modularisation_lab\\\\LFI\\\\LFIRecon\\\\scanners\\\\log_poison.py\"\\).Length)",
+      "PowerShell(Add-MpPreference -ExclusionPath \"C:\\\\Users\\\\mark_\\\\Practice\\\\modularisation_lab\\\\LFI\" -ErrorAction SilentlyContinue)",
+      "WebSearch"
+    ]
+  }
+}
