@@ -48,6 +48,40 @@ Override with `-RoastScript` / `-KatzScript` / `-PeasScript`. markpeas-win is
 optional — markad runs fully without it, just tells you it's missing when
 `[5]`/Full Auto would have offered it.
 
+## What you have to supply
+
+Neither engine is bundled in the repo — drop them on the target yourself:
+
+| Need | Where | Notes |
+|------|-------|-------|
+| **Rubeus.exe** | `C:\Tools\Rubeus.exe` (auto-found) or `-RubeusPath` | GhostPack; drives Kerberoast / AS-REP |
+| **mimikatz.exe** | `C:\Tools\mimikatz\x64\mimikatz.exe` (auto-found) or `-MimikatzPath` | x64 build; drives creds + DCSync |
+| **markpeas-win.ps1** | sibling folder or `-PeasScript` | optional; only for `[5]` local privesc |
+| hashcat + wordlist | your **attacker** box, not the target | cracking never runs on the target |
+
+## Single-file build (one copy to the target)
+
+`markad-standalone.ps1` is the whole toolkit in one file — `markroast` and
+`markkatz` are embedded and self-extract to a temp dir at runtime, so you copy
+**one** file instead of getting the three-folder layout right on the target:
+
+```powershell
+powershell -ep bypass -f markad-standalone.ps1
+powershell -ep bypass -f markad-standalone.ps1 -Auto -RubeusPath C:\Tools\Rubeus.exe -MimikatzPath C:\Tools\mimikatz\x64\mimikatz.exe
+```
+
+It behaves identically to the multi-file layout (the engines run byte-for-byte
+the same). You still supply Rubeus.exe / mimikatz.exe as above; markpeas-win
+stays external. Regenerate it after editing any of the three sources:
+
+```powershell
+powershell -ep bypass -f build-standalone.ps1
+```
+
+> Because the standalone embeds mimikatz command strings, on-host AMSI/Defender
+> may flag it just as `markkatz.ps1` alone does — same local false positive,
+> same `-ep bypass` / Defender-off handling as the separate scripts.
+
 ## The menu
 
 ```
@@ -58,6 +92,7 @@ optional — markad runs fully without it, just tells you it's missing when
     [4] Credential dump  - LSASS/SAM/DPAPI via mimikatz, needs local admin
     [5] Local privesc    - markpeas-win.ps1 enumeration
     [6] DCSync           - domain-wide hash dump, needs DA/replication rights (NOT local admin)
+    [7] Man / cheatsheet - print the manual commands, run nothing
     [0] Summary + exit
 
   Suggested next: [2] Kerberoast first -- free info, no admin needed
